@@ -1,0 +1,3 @@
+[profile.default]
+# A lexer or parser that stops advancing loops forever. Kill it after 10s.
+slow-timeout = { period = "5s", terminate-after = 2 }

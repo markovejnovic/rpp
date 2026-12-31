@@ -1,4 +1,4 @@
-module 00_helloworld;
+module "00_helloworld";
 
 use std;
 

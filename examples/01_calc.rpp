@@ -1,4 +1,4 @@
-module 01_calc;
+module "01_calc";
 
 use std;
 

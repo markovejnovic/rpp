@@ -1,4 +1,4 @@
-module 02_tuple;
+module "02_tuple";
 
 use std;
 
