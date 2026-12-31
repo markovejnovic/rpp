@@ -1,0 +1,12 @@
+module 02_tuple;
+
+use std;
+
+let Product = ($T, $Us) -> type {
+}
+
+pub let main = ()!{ std.io } -> std.os.ExitResult {
+}
+
+let Tuple = ($T, $Us) -> {
+}

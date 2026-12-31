@@ -1,0 +1,58 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+
+[workspace.lints.rust]
+future_incompatible = { level = "warn", priority = -1 }
+nonstandard_style = { level = "warn", priority = -1 }
+rust_2018_idioms = { level = "warn", priority = -1 }
+rust_2021_compatibility = { level = "warn", priority = -1 }
+rust_2024_compatibility = { level = "warn", priority = -1 }
+unused = { level = "warn", priority = -1 }
+missing_debug_implementations = "warn"
+missing_copy_implementations = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+unused_import_braces = "warn"
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+variant_size_differences = "warn"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+cargo = { level = "warn", priority = -1 }
+restriction = { level = "warn", priority = -1 }
+
+blanket_clippy_restriction_lints = "allow"
+cargo_common_metadata = "allow" # not published; drop before it is
+
+# Conflicting lint pairs: allow one side, keep the other.
+implicit_return = "allow"            # vs needless_return (kept)
+question_mark_used = "allow"         # vs question_mark (kept)
+unseparated_literal_suffix = "allow" # vs separated_literal_suffix (kept): write 1u8
+semicolon_outside_block = "allow"    # vs semicolon_inside_block (kept)
+mod_module_files = "allow"           # vs self_named_module_files (kept): write foo/mod.rs
+definition_in_module_root = "allow"  # vs self_named_module_files: mod.rs holds its module's code
+unused_result_ok = "allow"           # vs let_underscore_must_use (kept): discard via `.ok()`
+pub_with_shorthand = "allow"         # vs pub_without_shorthand (kept): write pub(crate)
+unneeded_field_pattern = "allow"     # vs rest_pattern_accessible_field (kept): name every field
+pattern_type_mismatch = "allow"      # unsatisfiable with all's needless_borrowed_reference
+
+exhaustive_enums = "allow"               # closed enums: a new variant must break every match
+exhaustive_structs = "allow"             # `#[non_exhaustive]` is an API choice, not a lint
+inline_modules = "allow"                 # unit tests live inline in `#[cfg(test)] mod tests`
+missing_docs_in_private_items = "allow"  # docs only where the name falls short
+missing_inline_in_public_items = "allow" # inline what a profile says is hot
+missing_trait_methods = "allow"          # a provided method exists to be inherited
+single_call_fn = "allow"                 # hurts readability
+min_ident_chars = "allow"                # short idents (`i`, `ty`, ...) are idiomatic
+shadow_reuse = "allow"                   # shadowing is a common, readable Rust idiom
+shadow_unrelated = "allow"               # as above; shadow_same stays on
+module_name_repetitions = "allow"        # a name should read whole on its own
+tests_outside_test_module = "allow"      # integration tests under tests/ have no test module

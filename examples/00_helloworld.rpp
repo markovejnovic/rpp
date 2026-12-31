@@ -1,0 +1,14 @@
+module 00_helloworld;
+
+use std;
+
+pub const main = const ()!set{ std.io } -> std.os.ExitResult {
+  let io = std.io;
+
+  try {
+    io.Stdout.write!("Hello World\n").flush!();
+    0
+  } catch (io.Exception) {
+    1
+  }
+}

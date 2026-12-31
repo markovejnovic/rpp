@@ -1,0 +1,3 @@
+# Stock rustfmt. The edition is only here for editors that run bare `rustfmt`, which does not
+# read Cargo.toml.
+edition = "2024"

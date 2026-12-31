@@ -1,0 +1,54 @@
+module 01_calc;
+
+use std;
+
+pub let main! = ()!set{ std.io, std.except } -> std.os.ExitResult {
+  let line = std.io.Stdin.LineReader.read!();
+
+  let split = line.split!();
+  let ^(a, b) = (u64!(split[0]), u64!(split[1]));
+
+  std.io.Stdout.write!(addn!(true, a, b)).flush!();
+
+  0
+}
+
+let add1 = (T: type, U: type, x: T, y: U) {
+  x + y
+}
+
+let add2 = (x: $T, y: $U) -> typeof(T() + U()) {
+  +(x, y)
+}
+
+let Slice = (S: type) -> Constraint {
+  Iter(S)
+    + (s: S) -> usize { len(s) }
+    + (s: S, i: usize) -> S.Type { s[i] }
+    + (s: S, r: range) -> S { s[r] }
+}
+
+let addn = (x: $T, y: Slice<$Us>) {
+  let if len(y) == 0 {
+    x
+  } else {
+    addn(x + y[0], y[1:])
+  }
+}
+
+let addn = (x: $T, y: $U) {
+  x + y
+}
+
+// specialization for float and int
+let addn! = (
+  verbose: bool, x: float, y: int,
+)!(
+  if verbose set{ std.io, std.except } else set{}
+) {
+  if verbose {
+    std.io.Stdout.write!("mixing types is dangerous!");
+  }
+
+  x + float(y)
+}
