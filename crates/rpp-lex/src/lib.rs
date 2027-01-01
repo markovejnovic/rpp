@@ -1,4 +1,5 @@
-use thiserror;
+use rpp_common::TaggedStringView;
+use thiserror::{self, Error};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TokenKind {
@@ -26,65 +27,33 @@ pub enum TokenKind {
     Semicolon,
     /// ,
     Comma,
-    /// :
-    Colon,
-    /// .
-    Dot,
-    /// =
-    Equals,
-    /// ->
-    Arrow,
+    /// `+`, `==`, `->`, `:`, `.`
+    Op,
     /// `///`
     Doc,
     /// `//`
     Comment,
 }
 
-type OffsetType = u32;
-type LenType = u32;
-
-#[derive(Debug, Clone, Copy)]
-pub struct Token {
-    pub start: OffsetType,
-    pub len: LenType,
-    pub kind: TokenKind,
-}
-
-impl Token {
-    pub const fn end(&self) -> usize {
-        self.start as usize + self.len as usize
-    }
-}
+pub type Token = TaggedStringView<TokenKind>;
 
 #[derive(Debug, Clone, Copy, thiserror::Error)]
 pub enum ErrorKind {
-    #[error("the given file is too long")]
-    FileTooLong,
     #[error("the string given here is unterminated")]
     UnterminatedString,
 }
 
-#[derive(Debug, Clone, Copy, thiserror::Error)]
-#[error("unexpected error {}:{}: {}", start, len, kind)]
-pub struct Error {
-    pub start: OffsetType,
-    pub len: LenType,
-    pub kind: ErrorKind,
-}
-
-impl Error {
-    pub const fn end(&self) -> usize {
-        self.start as usize + self.len as usize
-    }
-}
+#[derive(Debug, Clone, Copy, Error)]
+#[error("unexpected error {}:{} {}", .0.start, .0.end(), .0.tag)]
+pub struct Error(TaggedStringView<ErrorKind>);
 
 #[derive(Debug)]
-pub struct Tokenizer {
-    cursor: LenType,
+pub struct Lexer {
+    cursor: usize,
     buf: Vec<Token>,
 }
 
-impl Tokenizer {
+impl Lexer {
     const DEFAULT_TOKEN_RES_SIZE_BYTES: usize = 4 * 1024;
 
     pub fn new() -> Self {
@@ -97,13 +66,9 @@ impl Tokenizer {
     }
 
     pub fn tokenize(mut self, input: &str) -> Result<Vec<Token>, Error> {
-        if input.len() > LenType::MAX as usize {
-            self.error(ErrorKind::FileTooLong, 0)?;
-        }
-
         let mut chars = input.char_indices().peekable();
         while let Some((start, c)) = chars.next() {
-            self.cursor = start as OffsetType;
+            self.cursor = start;
 
             let kind = match c {
                 c if c.is_ascii_whitespace() => continue,
@@ -135,21 +100,14 @@ impl Tokenizer {
 
                     TokenKind::Ident
                 },
-                '+' | '$' | '^' => TokenKind::Ident,
-                '<' | '>' | '!' => {
+                '+' | '$' | '^' | ':' | '.' => TokenKind::Op,
+                '<' | '>' | '!' | '=' => {
                     chars.next_if(|&(_, c)| c == '=');
-                    TokenKind::Ident
-                },
-                '=' => {
-                    if chars.next_if(|&(_, c)| c == '=').is_some() {
-                        TokenKind::Ident
-                    } else {
-                        TokenKind::Equals
-                    }
+                    TokenKind::Op
                 },
                 '-' if matches!(chars.peek(), Some((_, '>'))) => {
                     chars.next();
-                    TokenKind::Arrow
+                    TokenKind::Op
                 },
                 '/' if matches!(chars.peek(), Some((_, '/'))) => {
                     chars.next();
@@ -171,28 +129,26 @@ impl Tokenizer {
                 '}' => TokenKind::RBrace,
                 ';' => TokenKind::Semicolon,
                 ',' => TokenKind::Comma,
-                ':' => TokenKind::Colon,
-                '.' => TokenKind::Dot,
                 _ => todo!(),
             };
 
             let end = chars.peek().map_or(input.len(), |&(i, _)| i);
             self.buf.push(Token {
                 start: self.cursor,
-                len: (end - start) as LenType,
-                kind,
+                len: (end - start),
+                tag: kind,
             });
         }
 
         Ok(self.buf)
     }
 
-    fn error(&self, kind: ErrorKind, len: LenType) -> Result<!, Error> {
-        Err(Error {
+    fn error(&self, kind: ErrorKind, len: usize) -> Result<!, Error> {
+        Err(Error(TaggedStringView {
             start: self.cursor,
-            kind,
+            tag: kind,
             len,
-        })
+        }))
     }
 }
 
@@ -204,10 +160,34 @@ mod test {
     #[rstest]
     #[case::ident("main", vec![TokenKind::Ident])]
     #[case::ident("main()", vec![TokenKind::Ident, TokenKind::LParen, TokenKind::RParen])]
-    #[case::ident("main[1:2]", vec![TokenKind::Ident, TokenKind::LBracket, TokenKind::LitNum, TokenKind::Colon, TokenKind::LitNum, TokenKind::RBracket])]
+    #[case::ident("main[1:2]", vec![TokenKind::Ident, TokenKind::LBracket, TokenKind::LitNum, TokenKind::Op, TokenKind::LitNum, TokenKind::RBracket])]
     #[case::ident("1e3", vec![TokenKind::LitNum])]
+    #[case::comma("a, b", vec![TokenKind::Ident, TokenKind::Comma, TokenKind::Ident])]
     fn test_ok(#[case] input: &str, #[case] expected: Vec<TokenKind>) {
         assert!(
-            Tokenizer::new().tokenize(input).expect("must not fail").iter().map(|t| t.kind).eq(expected));
+            Lexer::new().tokenize(input).expect("must not fail").iter().map(|t| t.tag).eq(expected));
+    }
+
+    #[rstest]
+    #[case::plus("+")]
+    #[case::dollar("$")]
+    #[case::caret("^")]
+    #[case::colon(":")]
+    #[case::dot(".")]
+    #[case::equals("=")]
+    #[case::equals_equals("==")]
+    #[case::less("<")]
+    #[case::less_equals("<=")]
+    #[case::greater(">")]
+    #[case::greater_equals(">=")]
+    #[case::bang("!")]
+    #[case::bang_equals("!=")]
+    #[case::arrow("->")]
+    fn operator_is_one_op_spanning_its_text(#[case] input: &str) {
+        let tokens = Lexer::new().tokenize(input).expect("must not fail");
+        assert_eq!(
+            tokens,
+            [Token { start: 0, len: input.len(), tag: TokenKind::Op }],
+        );
     }
 }

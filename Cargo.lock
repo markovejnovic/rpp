@@ -87,9 +87,28 @@ name = "rpp"
 version = "0.1.0"
 
 [[package]]
+name = "rpp-common"
+version = "0.1.0"
+dependencies = [
+ "rstest",
+ "thiserror",
+]
+
+[[package]]
 name = "rpp-lex"
 version = "0.1.0"
 dependencies = [
+ "rpp-common",
+ "rstest",
+ "thiserror",
+]
+
+[[package]]
+name = "rpp-parse"
+version = "0.1.0"
+dependencies = [
+ "rpp-common",
+ "rpp-lex",
  "rstest",
  "thiserror",
 ]

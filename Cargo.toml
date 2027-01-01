@@ -6,6 +6,9 @@ members = ["crates/*"]
 edition = "2024"
 
 [workspace.dependencies]
+rpp-common = { path = "crates/rpp-common" }
+rpp-lex = { path = "crates/rpp-lex" }
+rpp-parser = { path = "crates/rpp-parser" }
 rstest = { version = "0.29", default-features = false } # no async tests
 thiserror = "2"
 
@@ -24,7 +27,7 @@ unused_import_braces = "warn"
 unused_lifetimes = "warn"
 unused_qualifications = "warn"
 variant_size_differences = "warn"
-unsafe_code = "forbid"
+unsafe_code = "deny"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

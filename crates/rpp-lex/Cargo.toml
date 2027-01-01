@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 thiserror.workspace = true
+rpp-common.workspace = true
 
 [dev-dependencies]
 rstest.workspace = true
