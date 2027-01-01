@@ -1,4 +1,4 @@
-use rpp_common::TaggedStringView;
+use rpp_common::TaggedStr;
 use thiserror::{self, Error};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,7 +35,7 @@ pub enum TokenKind {
     Comment,
 }
 
-pub type Token = TaggedStringView<TokenKind>;
+pub type Token<'src> = TaggedStr<'src, TokenKind>;
 
 #[derive(Debug, Clone, Copy, thiserror::Error)]
 pub enum ErrorKind {
@@ -44,28 +44,35 @@ pub enum ErrorKind {
 }
 
 #[derive(Debug, Clone, Copy, Error)]
-#[error("unexpected error {}:{} {}", .0.start, .0.end(), .0.tag)]
-pub struct Error(TaggedStringView<ErrorKind>);
-
-#[derive(Debug)]
-pub struct Lexer {
-    cursor: usize,
-    buf: Vec<Token>,
+#[error("unexpected error {start}:{end} {kind}")]
+pub struct Error {
+    kind: ErrorKind,
+    start: usize,
+    end: usize,
 }
 
-impl Lexer {
+#[derive(Debug)]
+pub struct Lexer<'src> {
+    cursor: usize,
+    buf: Vec<Token<'src>>,
+}
+
+impl<'src> Lexer<'src> {
     const DEFAULT_TOKEN_RES_SIZE_BYTES: usize = 4 * 1024;
 
     pub fn new() -> Self {
         Self {
             cursor: 0,
             buf: Vec::with_capacity(
-                Self::DEFAULT_TOKEN_RES_SIZE_BYTES / size_of::<Token>()
+                Self::DEFAULT_TOKEN_RES_SIZE_BYTES / size_of::<Token<'_>>()
             ),
         }
     }
 
-    pub fn tokenize(mut self, input: &str) -> Result<Vec<Token>, Error> {
+    pub fn tokenize(
+        mut self,
+        input: &'src str,
+    ) -> Result<Vec<Token<'src>>, Error> {
         let mut chars = input.char_indices().peekable();
         while let Some((start, c)) = chars.next() {
             self.cursor = start;
@@ -134,8 +141,7 @@ impl Lexer {
 
             let end = chars.peek().map_or(input.len(), |&(i, _)| i);
             self.buf.push(Token {
-                start: self.cursor,
-                len: (end - start),
+                str: &input[start..end],
                 tag: kind,
             });
         }
@@ -144,11 +150,11 @@ impl Lexer {
     }
 
     fn error(&self, kind: ErrorKind, len: usize) -> Result<!, Error> {
-        Err(Error(TaggedStringView {
+        Err(Error {
+            kind,
             start: self.cursor,
-            tag: kind,
-            len,
-        }))
+            end: self.cursor + len,
+        })
     }
 }
 
@@ -187,7 +193,7 @@ mod test {
         let tokens = Lexer::new().tokenize(input).expect("must not fail");
         assert_eq!(
             tokens,
-            [Token { start: 0, len: input.len(), tag: TokenKind::Op }],
+            [Token { str: input, tag: TokenKind::Op }],
         );
     }
 }

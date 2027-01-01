@@ -1,0 +1,15 @@
+[package]
+name = "rpp-sema"
+version = "0.1.0"
+edition.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+rpp-common.workspace = true
+rpp-parse.workspace = true
+
+[dev-dependencies]
+rstest.workspace = true
+
+[lints]
+workspace = true

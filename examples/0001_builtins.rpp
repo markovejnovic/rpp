@@ -1,0 +1,31 @@
+// todo: support a flag enabling compiler options
+// something like
+// @builtins {
+//
+// pub let add = @(keep, symbol("rpp_add")) (x: @i32, y: @i32) -> @i32 {
+// }
+//
+// } // @builtins
+//
+// Without this flag, we risk enabling users to use builtins against the safety
+// guarantees of the stdlib.
+//
+// i want to have "safety categories". i want it to play nicer with effects,
+// though. another option is
+//
+// !set{ @builtin }{
+//   pub let add = @(keep, symbol("rpp_add")) (x: @i32, y: @i32) -> @i32 {
+//   }
+// }
+//
+// but this is very ugly and requires "set" be defined in the compiler.
+//
+// another option is to just rely on the function to announce its effects,
+//
+//   pub let add = (x: @i32, y: @i32)!@builtins -> @i32 { ... }
+//
+// but taht also requires set be defined in the core. this is a tough one...
+
+pub let add = (x: @i32, y: @i32) -> @i32 {
+  @add(x, y)
+}
